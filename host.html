@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex"><title>Host Remote</title><link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎉</text></svg>"><link rel="stylesheet" href="style.css"></head>
+<body><div class="offline" hidden>Reconnecting...</div><div class="phone scroll"><div class="me"><span>Host remote</span><span id="rc"></span></div><main></main></div>
+<script src="lib/firebase-app-compat.js"></script><script src="lib/firebase-database-compat.js"></script><script src="common.js"></script>
+<script>
+const h = new URLSearchParams(location.hash.slice(1)), room = h.get("r"), key = h.get("k"), main = $("main");
+showOffline($(".offline"));
+if (!room || !key) main.innerHTML = "<h2>Open this from the Remote button on the big screen.</h2>";
+else {
+  keepAwake(); $("#rc").textContent = room; let players = {}, st = null;
+  const cmd = (a, x) => { db.ref("cmd/" + key).set({ a, x: x || "", id: rand(8, "abcdefghijk23456789") }); if (navigator.vibrate) navigator.vibrate(30); };
+  main.innerHTML = `<h2 id="now">Loading...</h2><p id="q"></p><button class="go" id="next" style="min-height:26vh;font-size:36px">Next</button><button id="skip" style="padding:14px">Skip this round</button><p><b id="cnt"></b><br>Tap a name to remove that player.</p><div class="ppl"></div>`;
+  $("#next").onclick = () => { const b = $("#next"); b.disabled = true; setTimeout(() => b.disabled = false, 700); cmd("next"); };
+  $("#skip").onclick = () => { if (confirm("Skip the rest of this round?")) cmd("skip"); };
+  db.ref(`rooms/${room}/state`).on("value", s => {
+    st = s.val(); if (!st) return;
+    document.body.dataset.t = st.type || "";
+    $("#now").textContent = st.ph === "lobby" ? "Lobby" : st.ph === "end" ? "Podium" : INFO[st.type].name + (st.no ? ` ${st.no}` : "");
+    $("#q").textContent = st.ph === "q" || st.ph === "reveal" ? (st.type === "vote" ? "Most likely to " : "") + (st.q || "") : "";
+    $("#next").textContent = st.nx || "Next"; $("#skip").hidden = !["intro", "q", "reveal"].includes(st.ph);
+  });
+  db.ref(`rooms/${room}/players`).on("value", s => {
+    players = s.val() || {}; const l = Object.entries(players).filter(([, p]) => !p.k);
+    $("#cnt").textContent = l.length + " players";
+    $(".ppl").innerHTML = l.map(([id, p]) => `<button data-id="${esc(id)}">${esc(p.e)} ${esc(p.n)}</button>`).join("");
+    document.querySelectorAll(".ppl button").forEach(b => b.onclick = () => { if (confirm("Remove " + b.textContent + "?")) cmd("kick", b.dataset.id); });
+  });
+}
+</script></body></html>

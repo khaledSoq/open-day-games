@@ -1,0 +1,53 @@
+{
+  "rules": {
+    "rooms": {
+      "$room": {
+        ".read": "$room.matches(/^[A-Z]{4}$/)",
+        "state": { ".write": "now < 1799539200000 && $room.matches(/^[A-Z]{4}$/)" },
+        "scores": { ".write": "now < 1799539200000 && $room.matches(/^[A-Z]{4}$/)" },
+        "players": {
+          "$pid": {
+            ".write": "now < 1799539200000 && $room.matches(/^[A-Z]{4}$/)",
+            ".validate": "$pid.length < 24 && newData.hasChildren(['n', 'e'])",
+            "n": { ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 14" },
+            "e": { ".validate": "newData.isString() && newData.val().length <= 12" },
+            "k": { ".validate": "newData.isBoolean()" },
+            "$other": { ".validate": false }
+          }
+        },
+        "online": {
+          "$pid": {
+            ".write": "now < 1799539200000 && $pid.length < 24",
+            ".validate": "newData.isBoolean()"
+          }
+        },
+        "ans": {
+          "$q": {
+            "$pid": {
+              ".write": "now < 1799539200000 && !data.exists() && $pid.length < 24",
+              ".validate": "newData.hasChildren(['v', 't']) && newData.child('t').val() === now",
+              "v": { ".validate": "newData.isNumber() || (newData.isString() && newData.val().length < 24)" },
+              "t": { ".validate": "newData.isNumber()" },
+              "$other": { ".validate": false }
+            }
+          }
+        },
+        "taps": {
+          "$q": {
+            "$pid": {
+              ".write": "now < 1799539200000 && $pid.length < 24",
+              ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() < 1000"
+            }
+          }
+        }
+      }
+    },
+    "cmd": {
+      "$key": {
+        ".read": "$key.length > 15",
+        ".write": "now < 1799539200000 && $key.length > 15 && $key.length < 40",
+        ".validate": "newData.hasChildren(['a', 'id'])"
+      }
+    }
+  }
+}
